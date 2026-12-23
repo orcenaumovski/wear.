@@ -20,7 +20,7 @@ spec:
       containers:
         - name: frontend
           image: ghcr.io/orcenaumovski/vicevice-frontend:latest
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Always
           ports:
             - name: http
               containerPort: 80
