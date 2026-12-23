@@ -59,7 +59,7 @@ Prerequisites: Docker Desktop with Docker Compose.
 
 PostgreSQL data and uploaded images are stored in the `postgres_data` and `uploaded_images` named volumes. `docker compose down -v` also deletes these volumes and their data.
 
-## Continuous integration
+## Continuous integration and delivery
 
 The workflow in `.github/workflows/ci.yml` runs for pull requests and pushes to `main`:
 
@@ -70,8 +70,40 @@ The workflow in `.github/workflows/ci.yml` runs for pull requests and pushes to 
    - `ghcr.io/orcenaumovski/vicevice-backend:latest`
    - `ghcr.io/orcenaumovski/vicevice-frontend:latest`
 5. Each image also receives an immutable `sha-<commit>` tag.
+6. The final job updates the Kubernetes manifests to those immutable tags and pushes a `[skip ci]` deployment commit.
 
 The workflow authenticates with the repository's built-in `GITHUB_TOKEN`; no Docker Hub password is stored in the repository.
+
+### GitOps deployment with Argo CD
+
+Argo CD watches the public repository's `k8s` directory. Automated sync, pruning and self-healing are enabled in `argocd/vicevice-application.yaml`. The CI runner never receives Kubernetes credentials:
+
+```text
+Push to main
+  -> GitHub Actions tests
+  -> build and publish sha-<commit> images
+  -> commit immutable image tags to Git
+  -> Argo CD detects the Git change
+  -> automatic Kubernetes rollout
+```
+
+Install Argo CD and register the application:
+
+```powershell
+kubectl create namespace argocd
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl wait --for=condition=Available deployment --all -n argocd --timeout=300s
+kubectl apply -f argocd/vicevice-application.yaml
+```
+
+Verify the CD state:
+
+```powershell
+kubectl get application vicevice -n argocd
+kubectl get pods -n vicevice
+```
+
+A healthy deployment reports `Synced` and `Healthy`. Argo CD reconciles manual drift because `selfHeal` is enabled.
 
 ## Deploy to Kubernetes
 

@@ -61,16 +61,18 @@ jobs:
         run: npm run build
 
   publish-images:
-    name: Publish Docker images
+    name: Publish images and update deployment
     if: github.event_name != 'pull_request'
     needs: [backend-tests, frontend-checks]
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
       packages: write
     steps:
       - name: Check out source
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -111,3 +113,22 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=frontend
           cache-to: type=gha,mode=max,scope=frontend
+
+      - name: Update Kubernetes image tags for Argo CD
+        env:
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          sed -i -E "s#image: ghcr.io/orcenaumovski/vicevice-backend:[^[:space:]]+#image: ghcr.io/orcenaumovski/vicevice-backend:${IMAGE_TAG}#" k8s/04-backend.yaml
+          sed -i -E "s#image: ghcr.io/orcenaumovski/vicevice-frontend:[^[:space:]]+#image: ghcr.io/orcenaumovski/vicevice-frontend:${IMAGE_TAG}#" k8s/05-frontend.yaml
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add k8s/04-backend.yaml k8s/05-frontend.yaml
+
+          if git diff --cached --quiet; then
+            echo "Kubernetes manifests already use ${IMAGE_TAG}."
+            exit 0
+          fi
+
+          git commit -m "Deploy ${GITHUB_SHA::7} with Argo CD [skip ci]"
+          git push origin HEAD:main
