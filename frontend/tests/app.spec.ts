@@ -61,26 +61,26 @@ test.beforeEach(async ({ page }) => {
     items: Array<{ itemId: number; role: string }>
   }> = []
 
-  await page.route('http://127.0.0.1:8080/api/auth/register', async (route) => {
+  await page.route('**/api/auth/register', async (route) => {
     await route.fulfill({ json: testSession })
   })
 
-  await page.route('http://127.0.0.1:8080/api/auth/login', async (route) => {
+  await page.route('**/api/auth/login', async (route) => {
     await route.fulfill({ json: testSession })
   })
 
-  await page.route('http://127.0.0.1:8080/api/items', async (route) => {
+  await page.route('**/api/items', async (route) => {
     await route.fulfill({ json: pieces })
   })
 
-  await page.route('http://127.0.0.1:8080/api/items/*/image**', async (route) => {
+  await page.route('**/api/items/*/image**', async (route) => {
     await route.fulfill({
       body: imageBytes,
       contentType: 'image/jpeg',
     })
   })
 
-  await page.route('http://127.0.0.1:8080/api/items/*', async (route) => {
+  await page.route('**/api/items/*', async (route) => {
     if (route.request().method() !== 'DELETE') {
       await route.fallback()
       return
@@ -96,7 +96,7 @@ test.beforeEach(async ({ page }) => {
     await route.fulfill({ status: 204 })
   })
 
-  await page.route('http://127.0.0.1:8080/api/outfits/generate**', async (route) => {
+  await page.route('**/api/outfits/generate**', async (route) => {
     const url = new URL(route.request().url())
     const count = Number(url.searchParams.get('count') ?? '3')
     const body = route.request().postDataJSON() as { itemIds?: number[] } | null
@@ -116,7 +116,7 @@ test.beforeEach(async ({ page }) => {
     })
   })
 
-  await page.route('http://127.0.0.1:8080/api/outfits', async (route) => {
+  await page.route('**/api/outfits', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({ json: { outfits: savedOutfits } })
       return
@@ -138,7 +138,7 @@ test.beforeEach(async ({ page }) => {
     await route.fallback()
   })
 
-  await page.route('http://127.0.0.1:8080/api/outfits/*', async (route) => {
+  await page.route('**/api/outfits/*', async (route) => {
     if (route.request().method() !== 'DELETE') {
       await route.fallback()
       return

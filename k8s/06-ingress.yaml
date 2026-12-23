@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vicevice
+  namespace: vicevice
+  labels:
+    app.kubernetes.io/name: vicevice
+    app.kubernetes.io/part-of: vicevice
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 15m
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: vicevice.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vicevice
+  labels:
+    app.kubernetes.io/name: vicevice
+    app.kubernetes.io/part-of: vicevice

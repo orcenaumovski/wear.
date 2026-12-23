@@ -54,8 +54,7 @@ type AuthResponse = AuthSession
 type MainPage = 'craft' | 'pieces' | 'closet'
 type AuthMode = 'login' | 'register'
 
-const API_ORIGIN = 'http://127.0.0.1:8080'
-const API_BASE = `${API_ORIGIN}/api`
+const API_BASE = '/api'
 const MAX_IMAGE_DIMENSION = 1400
 const AUTH_STORAGE_KEY = 'wear.auth'
 const MAIN_PAGE_PATHS: Record<MainPage, string> = {
@@ -329,7 +328,7 @@ function App() {
     const base = item.imageUrl?.startsWith('http')
       ? item.imageUrl
       : item.imageUrl?.startsWith('/')
-        ? `${API_ORIGIN}${item.imageUrl}`
+        ? item.imageUrl
         : `${API_BASE}/items/${item.id}/image`
     if (!session) return base
     const separator = base.includes('?') ? '&' : '?'

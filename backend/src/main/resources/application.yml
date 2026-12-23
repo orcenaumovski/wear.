@@ -1,26 +1,29 @@
 server:
-  address: 127.0.0.1
-  port: 8080
+  address: ${SERVER_ADDRESS:0.0.0.0}
+  port: ${SERVER_PORT:8080}
 
 app:
   storage:
-    imagesDir: ./data/images
+    imagesDir: ${IMAGES_DIR:./data/images}
   ollama:
     baseUrl: ${OLLAMA_BASE_URL:http://localhost:11434}
     model: ${OLLAMA_MODEL:gemma4:31b-cloud}
     connectTimeout: ${OLLAMA_CONNECT_TIMEOUT:5s}
     readTimeout: ${OLLAMA_READ_TIMEOUT:120s}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
 
 spring:
   datasource:
-    url: jdbc:sqlite:./data/vicevice.db
-    driver-class-name: org.sqlite.JDBC
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/vicevice}
+    username: ${DB_USERNAME:vicevice}
+    password: ${DB_PASSWORD:vicevice}
+    driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
       ddl-auto: none
     properties:
       hibernate:
-        dialect: org.hibernate.community.dialect.SQLiteDialect
         format_sql: true
   flyway:
     enabled: true
@@ -32,4 +35,14 @@ spring.servlet.multipart:
 
 logging.level:
   org.hibernate.SQL: warn
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
 

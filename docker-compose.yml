@@ -1,0 +1,76 @@
+name: vicevice
+
+services:
+  database:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-vicevice}
+      POSTGRES_USER: ${POSTGRES_USER:-vicevice}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vicevice_local_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - vicevice-network
+
+  backend:
+    build:
+      context: ./backend
+    image: ${BACKEND_IMAGE:-vicevice-backend:local}
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-vicevice}
+      DB_USERNAME: ${POSTGRES_USER:-vicevice}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-vicevice_local_password}
+      IMAGES_DIR: /app/data/images
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-gemma4:31b-cloud}
+      CORS_ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-8088},http://127.0.0.1:${FRONTEND_PORT:-8088}
+    volumes:
+      - uploaded_images:/app/data/images
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    networks:
+      - vicevice-network
+
+  frontend:
+    build:
+      context: ./frontend
+    image: ${FRONTEND_IMAGE:-vicevice-frontend:local}
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-8088}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - vicevice-network
+
+volumes:
+  postgres_data:
+  uploaded_images:
+
+networks:
+  vicevice-network:
+    driver: bridge
