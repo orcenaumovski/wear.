@@ -49,7 +49,7 @@ spec:
                   key: DB_USERNAME
       containers:
         - name: backend
-          image: ghcr.io/orcenaumovski/vicevice-backend:latest
+          image: ghcr.io/orcenaumovski/vicevice-backend:sha-67de8fd7f927cf94e051c39dae38dda38386b568
           imagePullPolicy: Always
           ports:
             - name: http

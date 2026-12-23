@@ -19,7 +19,7 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: ghcr.io/orcenaumovski/vicevice-frontend:latest
+          image: ghcr.io/orcenaumovski/vicevice-frontend:sha-67de8fd7f927cf94e051c39dae38dda38386b568
           imagePullPolicy: Always
           ports:
             - name: http
